@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String?
+  coinBalance  BigInt         @default(10000)
+  createdAt    DateTime       @default(now())
+  ledger       WalletLedger[]
+  orders       CoinOrder[]
+  spins        GameRound[]
+}
+
+model CoinPackage {
+  id       String      @id @default(cuid())
+  sku      String      @unique
+  name     String
+  coins    BigInt
+  priceInr Int
+  isActive Boolean     @default(true)
+  orders   CoinOrder[]
+}
+
+model CoinOrder {
+  id              String      @id @default(cuid())
+  userId          String
+  packageId       String
+  provider        String
+  providerOrderId String      @unique
+  paymentId       String?     @unique
+  amountPaise     Int
+  coinsGranted    BigInt
+  status          String      @default("PENDING")
+  createdAt       DateTime    @default(now())
+
+  user            User        @relation(fields: [userId], references: [id])
+  package         CoinPackage @relation(fields: [packageId], references: [id])
+}
+
+model WalletLedger {
+  id           String   @id @default(cuid())
+  userId       String
+  type         String
+  amount       BigInt
+  balanceAfter BigInt
+  referenceId  String?
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+model GameRound {
+  id        String   @id @default(cuid())
+  userId    String
+  game      String   @default("SLOT_777")
+  betAmount BigInt
+  winAmount BigInt
+  reels     String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
